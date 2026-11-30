@@ -10,7 +10,7 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - `.nvmrc` pins Node 22 (CLAUDE.md), and `engines` allows `>=22`, so newer Node also works.
 - Tests run against a separate `songboard_test` database; config refuses to start in test mode against any database not ending in `_test`.
 - `npm run dev` starts Postgres, applies migrations, then runs the API and Vite together, so the project starts with one command.
-- In dev, Vite proxies `/api` and `/uploads` to Express, so the browser sees one origin (no CORS, and the refresh cookie can be SameSite=Strict).
+- In dev, Vite proxies `/api` to Express, so the browser sees one origin (no CORS, and the refresh cookie can be SameSite=Strict).
 - Postgres `bigint` values (ids, counts) are parsed as JS numbers and `numeric` as floats; ids will never approach 2^53.
 - Tailwind's default colour palette is removed in `@theme`, so only the approved tokens (bg, fg, muted, line, accent, danger) exist as utilities.
 - Unknown routes return the standard JSON error (`NOT_FOUND`), not Express's HTML page.
@@ -97,7 +97,7 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - Every list of catalog items (charts, search, featured, home) is built from one row-shape module (`frontend/src/lib/rows.js`), so an item looks the same everywhere.
 
 ## Profiles and settings
-- File storage sits behind `storage.put/remove/urlFor` with one disk driver; the driver is chosen by `STORAGE_DRIVER`, so S3 later means one new driver file.
+- File storage sits behind `storage.put/remove/urlFor/serve`, with the driver chosen by `STORAGE_DRIVER`, so S3 later means one new driver file.
 - Profile pictures are decoded and re-encoded by sharp to a 256px square WebP, which also strips metadata and rejects anything that isn't a readable image; uploads are capped at 2 MB. A replaced picture's old file is deleted after the database swap.
 - Public profiles never include the email address or the user's numeric id.
 - A profile's "top rated songs" are ordered by the rating that person gave, newest first among equals, and show the song's overall rating alongside.
@@ -115,3 +115,8 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - The rating star is light grey; green stays reserved for links, active states, and the primary button.
 - The query client retries network and server errors once and never retries 4xx responses.
 - Tab titles read "<name> · Songboard".
+
+## Deployment
+- The site is deployed to Vercel (Hobby) with Neon's free Postgres: both cost nothing, and Vercel doesn't make the first visitor wait for a sleeping server the way Render's free tier does.
+- Profile pictures are stored in Postgres (`stored_files`, the `db` storage driver, now the default) because serverless hosts keep no files between requests; a 256px WebP is a few KB, so the 1 GB database has ample room. The `disk` driver stays for hosts with a persistent disk.
+- Stored files are served by Express at `/api/files/<key>`, so only `/api/*` has to reach the server; every upload gets a new random key, so responses are cached as immutable for 7 days.

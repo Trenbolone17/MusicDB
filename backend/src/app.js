@@ -15,6 +15,7 @@ const { createReviewsRouter } = require('./routes/reviews');
 const searchRoutes = require('./routes/search');
 const trackRoutes = require('./routes/tracks');
 const userRoutes = require('./routes/users');
+const storage = require('./storage');
 
 // Refresh runs on every page load and logging out is harmless, so both get a much looser
 // limit than log-in and sign-up attempts.
@@ -30,8 +31,8 @@ function createApp({ authRateLimit = config.rateLimits.auth, reviewRateLimit = c
   app.set('trust proxy', 'loopback');
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
-  // Uploaded profile pictures, when the disk storage driver is in use.
-  app.use(config.storage.publicUrl, express.static(config.storage.uploadsDir, { maxAge: '7d', index: false }));
+  // Uploaded profile pictures, from whichever storage driver is configured.
+  app.use(config.storage.publicUrl, storage.serve());
 
   app.use('/api', healthRoutes);
   app.use(

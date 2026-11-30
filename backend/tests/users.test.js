@@ -1,12 +1,13 @@
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const request = require('supertest');
 const sharp = require('sharp');
-const config = require('../src/config');
 const { query } = require('../src/db');
 const { createTestApp, resetDatabase, createUser, authHeader, createArtist, createAlbum, createTrack } = require('./setup/helpers');
 
 const app = createTestApp();
+
+const png = () => sharp({ create: { width: 600, height: 400, channels: 3, background: '#22c55e' } }).png().toBuffer();
+const uploadAvatar = async (who) =>
+  request(app).put('/api/me/avatar').set('Authorization', authHeader(who)).attach('avatar', await png(), 'me.png');
 
 let user;
 let track;
@@ -93,26 +94,26 @@ describe('PATCH /api/me', () => {
 });
 
 describe('PUT /api/me/avatar', () => {
-  const png = () => sharp({ create: { width: 600, height: 400, channels: 3, background: '#22c55e' } }).png().toBuffer();
-
-  it('stores a resized WebP and serves its URL', async () => {
-    const res = await request(app).put('/api/me/avatar').set('Authorization', authHeader(user)).attach('avatar', await png(), 'me.png');
+  it('stores a resized WebP and serves it at its URL', async () => {
+    const res = await uploadAvatar(user);
 
     expect(res.status).toBe(200);
-    expect(res.body.user.avatarUrl).toMatch(/^\/uploads\/avatars\/\d+-[0-9a-f]{16}\.webp$/);
+    expect(res.body.user.avatarUrl).toMatch(/^\/api\/files\/avatars\/\d+-[0-9a-f]{16}\.webp$/);
 
-    const stored = await fs.readFile(path.join(config.storage.uploadsDir, res.body.user.avatarUrl.replace('/uploads/', '')));
-    const meta = await sharp(stored).metadata();
+    const served = await request(app).get(res.body.user.avatarUrl);
+    expect(served.status).toBe(200);
+    expect(served.headers['content-type']).toBe('image/webp');
+    const meta = await sharp(served.body).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(['webp', 256, 256]);
   });
 
-  it('replaces the previous picture and deletes the old file', async () => {
-    const first = await request(app).put('/api/me/avatar').set('Authorization', authHeader(user)).attach('avatar', await png(), 'a.png');
-    const second = await request(app).put('/api/me/avatar').set('Authorization', authHeader(user)).attach('avatar', await png(), 'b.png');
+  it('replaces the previous picture and deletes the old one', async () => {
+    const first = await uploadAvatar(user);
+    const second = await uploadAvatar(user);
 
     expect(second.body.user.avatarUrl).not.toBe(first.body.user.avatarUrl);
-    const oldFile = path.join(config.storage.uploadsDir, first.body.user.avatarUrl.replace('/uploads/', ''));
-    await expect(fs.access(oldFile)).rejects.toThrow();
+    expect((await request(app).get(first.body.user.avatarUrl)).status).toBe(404);
+    expect((await request(app).get(second.body.user.avatarUrl)).status).toBe(200);
   });
 
   it('rejects files that are not images', async () => {
@@ -174,5 +175,13 @@ describe('DELETE /api/me', () => {
     expect((await query('SELECT rating_count AS count, rating_sum AS sum FROM tracks WHERE id = $1', [track.id])).rows[0]).toEqual({ count: 1, sum: 5 });
     expect((await query('SELECT rating_count AS count, rating_sum AS sum FROM albums WHERE id = $1', [track.album_id])).rows[0]).toEqual({ count: 0, sum: 0 });
     expect((await request(app).get('/api/auth/me').set('Authorization', authHeader(user))).status).toBe(401);
+  });
+
+  it('deletes their profile picture too', async () => {
+    const { avatarUrl } = (await uploadAvatar(user)).body.user;
+
+    await request(app).delete('/api/me').set('Authorization', authHeader(user)).send({ password: 'paranoid-android' });
+
+    expect((await request(app).get(avatarUrl)).status).toBe(404);
   });
 });

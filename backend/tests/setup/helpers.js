@@ -8,7 +8,7 @@ const { createAccessToken, hashPassword } = require('../../src/services/auth');
 async function resetDatabase() {
   await query(`
     TRUNCATE users, refresh_tokens, reviews, featured_items, artist_genres, genres,
-             tracks, albums, artists
+             tracks, albums, artists, stored_files
     RESTART IDENTITY CASCADE`);
 }
 

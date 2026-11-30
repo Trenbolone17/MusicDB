@@ -73,7 +73,7 @@ function createMeRouter({ sensitiveLimiter }) {
     }
 
     const key = `avatars/${req.user.id}-${crypto.randomBytes(8).toString('hex')}.webp`;
-    await storage.put(key, image);
+    await storage.put(key, image, 'image/webp');
     const { rows } = await db.query(
       `UPDATE users AS u SET avatar_key = $2, updated_at = now()
        FROM (SELECT avatar_key AS previous_key FROM users WHERE id = $1) AS old

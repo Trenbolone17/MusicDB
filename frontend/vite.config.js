@@ -16,12 +16,12 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
-      // The browser only talks to Vite, which forwards API and upload requests to Express.
-      // Same origin means no CORS, and the refresh cookie can be SameSite=Strict.
+      // The browser only talks to Vite, which forwards API requests (profile pictures included,
+      // at /api/files) to Express. Same origin means no CORS, and the refresh cookie can be
+      // SameSite=Strict.
       proxy: {
         // xfwd adds X-Forwarded-For, so the API rate-limits each browser rather than the proxy.
         '/api': { target: apiTarget, xfwd: true },
-        '/uploads': apiTarget,
       },
     },
   };
