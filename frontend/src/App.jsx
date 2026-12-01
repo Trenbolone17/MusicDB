@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
+import AboutPage from './pages/AboutPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import AlbumPage from './pages/AlbumPage.jsx';
 import ArtistPage from './pages/ArtistPage.jsx';
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="tracks/:id" element={<TrackPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="featured" element={<FeaturedPage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<SignupPage />} />
