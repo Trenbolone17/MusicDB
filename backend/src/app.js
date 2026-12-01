@@ -21,8 +21,9 @@ const storage = require('./storage');
 // limit than log-in and sign-up attempts.
 const SESSION_REQUESTS_PER_WINDOW = 100;
 
-// Builds the app without listening, so tests can drive it with Supertest. Each app gets fresh
-// rate-limit counters, and tests can pass their own limits.
+// Builds the app without listening, so tests can drive it with Supertest, and tests can pass
+// their own limits. Rate-limit counters live in Postgres, shared by every app instance; tests
+// clear them along with the rest of the database.
 function createApp({ authRateLimit = config.rateLimits.auth, reviewRateLimit = config.rateLimits.review } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -38,9 +39,9 @@ function createApp({ authRateLimit = config.rateLimits.auth, reviewRateLimit = c
   app.use(
     '/api/auth',
     createAuthRouter({
-      signupLimiter: createRateLimiter(authRateLimit),
-      loginLimiter: createRateLimiter({ ...authRateLimit, skipSuccessfulRequests: true }),
-      sessionLimiter: createRateLimiter({ max: SESSION_REQUESTS_PER_WINDOW, windowMs: authRateLimit.windowMs }),
+      signupLimiter: createRateLimiter({ name: 'signup', ...authRateLimit }),
+      loginLimiter: createRateLimiter({ name: 'login', ...authRateLimit, skipSuccessfulRequests: true }),
+      sessionLimiter: createRateLimiter({ name: 'session', max: SESSION_REQUESTS_PER_WINDOW, windowMs: authRateLimit.windowMs }),
     }),
   );
   app.use('/api', artistRoutes);
@@ -56,7 +57,7 @@ function createApp({ authRateLimit = config.rateLimits.auth, reviewRateLimit = c
     createMeRouter({
       // Password changes and account deletion take the current password, so guessing gets
       // the same per-account limit as reviews.
-      sensitiveLimiter: createRateLimiter({ ...authRateLimit, keyGenerator: (req) => String(req.user.id) }),
+      sensitiveLimiter: createRateLimiter({ name: 'sensitive', ...authRateLimit, keyGenerator: (req) => String(req.user.id) }),
     }),
   );
   app.use(
@@ -64,7 +65,7 @@ function createApp({ authRateLimit = config.rateLimits.auth, reviewRateLimit = c
     createReviewsRouter({
       // Review writes always run behind requireAuth, so they're counted per account rather
       // than per address: one busy household can't use up everyone else's ratings.
-      reviewLimiter: createRateLimiter({ ...reviewRateLimit, keyGenerator: (req) => String(req.user.id) }),
+      reviewLimiter: createRateLimiter({ name: 'review', ...reviewRateLimit, keyGenerator: (req) => String(req.user.id) }),
     }),
   );
 

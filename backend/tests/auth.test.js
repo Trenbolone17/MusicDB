@@ -209,4 +209,29 @@ describe('rate limiting', () => {
     expect((await signUp(2)).status).toBe(201);
     expect((await signUp(3)).status).toBe(429);
   });
+
+  // A serverless host runs several copies of the app at once; a visitor must not get a fresh
+  // allowance from each one.
+  it('shares counts between copies of the app', async () => {
+    const [first, second] = [limitedApp(), limitedApp()];
+    const attempt = (app) => request(app).post('/api/auth/login').send({ login: 'nobody', password: 'whatever' });
+
+    expect((await attempt(first)).status).toBe(401);
+    expect((await attempt(second)).status).toBe(401);
+    expect((await attempt(first)).status).toBe(429);
+    expect((await attempt(second)).status).toBe(429);
+  });
+
+  it('lets requests through again once the window has passed', async () => {
+    const app = limitedApp();
+    const attempt = () => request(app).post('/api/auth/login').send({ login: 'nobody', password: 'whatever' });
+    await attempt();
+    await attempt();
+    expect((await attempt()).status).toBe(429);
+
+    // Fast-forward: end the current window instead of waiting a minute.
+    await query("UPDATE rate_limits SET reset_at = now() - interval '1 second'");
+
+    expect((await attempt()).status).toBe(401);
+  });
 });
