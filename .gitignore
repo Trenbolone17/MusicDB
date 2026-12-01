@@ -31,3 +31,6 @@ pgdata/
 # Uploaded profile pictures (keep the folder, not its contents)
 backend/uploads/*
 !backend/uploads/.gitkeep
+
+CLAUDE.md
+LocalREADME.md

@@ -18,7 +18,7 @@ export default function AboutPage() {
           Songboard is a place to rate and review songs, albums, and artists, and to see what everyone else thinks of
           them.
         </p>
-        <p>Developed by a 22-year-old CS graduate.</p>
+        <p>Developed by a 22-year-old unemployed CS under graduate.</p>
       </div>
 
       <h2 className="mt-8 text-lg font-semibold">Where the music data comes from</h2>
