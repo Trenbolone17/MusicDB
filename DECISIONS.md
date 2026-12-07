@@ -95,6 +95,9 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - The home page loads from one endpoint (`GET /api/home`): 6 featured songs and artists plus the top 5 of each chart, reusing the chart SQL.
 - Admins see an extra "Admin" link beside their username in the nav; nobody else sees it, and the page itself refuses non-admins.
 - Every list of catalog items (charts, search, featured, home) is built from one row-shape module (`frontend/src/lib/rows.js`), so an item looks the same everywhere.
+- The home page is a centred search bar ("search music db"; submitting opens the search page with the query) above four square tiles: Featured songs, Featured artists, Top songs, Top artists. Each tile previews its list with up to four pictures (2×2, or one when fewer than four load) under a solid title strip, and brightens on hover; the compact lists it replaced live on the pages the tiles open.
+- Featured songs and featured artists each have their own page (`/featured/songs`, `/featured/artists`) for the tiles to open; `/featured` in the nav still lists every kind of pick.
+- One extra grey, `surface` (#161616, a shade above the background), backs the home search bar and tiles; it is not a new accent colour.
 
 ## Profiles and settings
 - File storage sits behind `storage.put/remove/urlFor/serve`, with the driver chosen by `STORAGE_DRIVER`, so S3 later means one new driver file.

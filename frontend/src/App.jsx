@@ -29,6 +29,8 @@ export default function App() {
         <Route path="tracks/:id" element={<TrackPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="featured" element={<FeaturedPage />} />
+        <Route path="featured/songs" element={<FeaturedPage type="tracks" />} />
+        <Route path="featured/artists" element={<FeaturedPage type="artists" />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="login" element={<LoginPage />} />
