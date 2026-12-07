@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useHome } from '../api/featured.js';
 import SearchIcon from '../components/SearchIcon.jsx';
+import SiteName from '../components/SiteName.jsx';
 import { toRows } from '../lib/rows.js';
 import useDocumentTitle from '../lib/useDocumentTitle.js';
 
@@ -36,7 +37,7 @@ export default function HomePage() {
 
   return (
     <section className="flex flex-col items-center pt-6 sm:pt-12">
-      <h1 className="text-3xl font-semibold">MusicDB</h1>
+      <h1 className="text-3xl font-semibold"><SiteName /></h1>
       <p className="mt-2 text-center text-muted">Rate and review songs, albums, and artists.</p>
 
       <HomeSearch />
