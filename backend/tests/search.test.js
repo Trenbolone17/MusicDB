@@ -35,6 +35,21 @@ describe('GET /api/search', () => {
     expect(res.body.artists.items.map((artist) => artist.name)).toEqual(['Radiohead']);
   });
 
+  it('ignores dots and apostrophes, so abbreviations and contractions match', async () => {
+    const gambino = await createArtist({ name: 'Childish Gambino' });
+    const camp = await createAlbum(gambino.id, { title: 'Camp', releaseYear: 2011 });
+    await createTrack(camp.id, { title: 'L.E.S.', trackNumber: 9 });
+    await createTrack(camp.id, { title: 'Less Is More', trackNumber: 10 });
+    await createTrack(camp.id, { title: 'Don’t Stop', trackNumber: 11 });
+    const titles = async (q) => (await search({ q, type: 'tracks' })).body.items.map((track) => track.title);
+
+    // "les" is an exact match for L.E.S. once the dots are ignored, so it comes first.
+    expect((await titles('les'))[0]).toBe('L.E.S.');
+    expect((await titles('L.E.S.'))[0]).toBe('L.E.S.');
+    expect(await titles('dont')).toContain('Don’t Stop');
+    expect(await titles("don't stop")).toContain('Don’t Stop');
+  });
+
   it('ignores accents in both the query and the data', async () => {
     expect((await search({ q: 'bjork' })).body.artists.items[0].name).toBe('Björk');
     expect((await search({ q: 'Björk' })).body.artists.items[0].name).toBe('Björk');

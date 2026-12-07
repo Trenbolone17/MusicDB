@@ -85,6 +85,7 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - Search matches two ways at once: word-prefix full-text search (so "para" finds "Paranoid Android" while typing) or trigram similarity at Postgres's default 0.3 threshold (so "radiohed" finds "Radiohead"); both go through `f_unaccent`.
 - Results order: exact name match first, then the higher of the full-text rank and the trigram similarity, then rating count.
 - Query punctuation is stripped before building the tsquery, since it has meaning in tsquery syntax; a punctuation-only query falls back to trigram matching alone.
+- Titles and queries are compared through `f_search_text()` (migration 011): accents stripped, then dots and apostrophes removed, so "les" finds "L.E.S." (as an exact match), "pyt" finds "P.Y.T.", and "dont" finds "Don't". Before this, "L.E.S." was indexed as one word "l.e.s" and couldn't be found by its letters.
 - The grouped view returns 5 per type with each type's total; choosing a type gives a 25-per-page list. Queries are capped at 100 characters.
 - The search box updates the URL (`?q=`) after a 300 ms typing pause, so results can be shared and the back button works; the row shapes are shared with the charts through `catalogTypes.js`.
 

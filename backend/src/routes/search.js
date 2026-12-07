@@ -22,19 +22,21 @@ function toPrefixTsquery(text) {
     .join(' & ');
 }
 
-// Two ways to match, both accent-insensitive: full-text prefix search on words (the search
+// Two ways to match, both through f_search_text (accents, dots, and apostrophes ignored, so
+// "les" finds "L.E.S." and "dont" finds "Don't"): full-text prefix search on words (the search
 // vector covers the title and, for tracks, the performer credit), or trigram similarity (the
 // % operator) for typos like "radiohed". Exact name matches come first, then whichever of the
 // two scores is higher, then popularity.
 //   $1 = the raw query, $2 = the tsquery text, $3 = limit, $4 = offset
 function searchSql({ table, alias, nameColumn, creditColumn, select, joins }) {
-  const name = `f_unaccent(${alias}.${nameColumn})`;
+  // These expressions must match the trigram indexes (migration 011) for the indexes to be used.
+  const name = `f_search_text(${alias}.${nameColumn})`;
   // A credit lists several performers ("Sithara Krishnakumar & Vijay Yesudas"), so it's matched
   // by word similarity (<%), which compares the query to the closest word or two, rather than
   // whole-string similarity, which a long credit would drag under the threshold.
-  const credit = creditColumn ? `f_unaccent(${alias}.${creditColumn})` : null;
-  const similarities = [`similarity(${name}, f_unaccent($1))`];
-  if (credit) similarities.push(`coalesce(word_similarity(f_unaccent($1), ${credit}), 0)`);
+  const credit = creditColumn ? `f_search_text(${alias}.${creditColumn})` : null;
+  const similarities = [`similarity(${name}, f_search_text($1))`];
+  if (credit) similarities.push(`coalesce(word_similarity(f_search_text($1), ${credit}), 0)`);
   return `
     SELECT ${select},
            ${alias}.rating_count AS "ratingCount", ${ratingAverage(alias)} AS "ratingAverage",
@@ -42,9 +44,9 @@ function searchSql({ table, alias, nameColumn, creditColumn, select, joins }) {
     FROM ${table} ${alias}
     ${joins}
     WHERE ($2 <> '' AND ${alias}.search_vector @@ to_tsquery('simple', f_unaccent($2)))
-       OR ${name} % f_unaccent($1)
-       ${credit ? `OR f_unaccent($1) <% ${credit}` : ''}
-    ORDER BY (lower(${name}) = lower(f_unaccent($1))) DESC,
+       OR ${name} % f_search_text($1)
+       ${credit ? `OR f_search_text($1) <% ${credit}` : ''}
+    ORDER BY (lower(${name}) = lower(f_search_text($1))) DESC,
              greatest(
                CASE WHEN $2 <> '' THEN ts_rank(${alias}.search_vector, to_tsquery('simple', f_unaccent($2))) ELSE 0 END,
                ${similarities.join(', ')}
