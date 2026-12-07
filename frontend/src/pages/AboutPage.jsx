@@ -15,7 +15,7 @@ export default function AboutPage() {
 
       <div className="mt-4 space-y-4">
         <p>
-          Songboard is a place to rate and review songs, albums, and artists, and to see what everyone else thinks of
+          MusicDB is a place to rate and review songs, albums, and artists, and to see what everyone else thinks of
           them.
         </p>
         <p>Developed by a 22-year-old unemployed CS under graduate.</p>

@@ -6,7 +6,7 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - Plain JavaScript everywhere; the backend is CommonJS so Jest runs without experimental ESM flags.
 - SPEC.md was created from the kickoff brief, because CLAUDE.md refers to it.
 - Docker Postgres is published on host port 5433, since a local Postgres commonly occupies 5432.
-- The site is named "Songboard", per CLAUDE.md.
+- The site is named "MusicDB" (it was "Songboard" until the owner renamed it); internal identifiers (Docker project, database names, the refresh cookie, npm package names) keep "songboard", since renaming them would orphan the local database volume and sign everyone out.
 - `.nvmrc` pins Node 22 (CLAUDE.md), and `engines` allows `>=22`, so newer Node also works.
 - Tests run against a separate `songboard_test` database; config refuses to start in test mode against any database not ending in `_test`.
 - `npm run dev` starts Postgres, applies migrations, then runs the API and Vite together, so the project starts with one command.
@@ -117,7 +117,7 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - Missing or broken images show a flat "No image" placeholder.
 - The rating star is light grey; green stays reserved for links, active states, and the primary button.
 - The query client retries network and server errors once and never retries 4xx responses.
-- Tab titles read "<name> · Songboard".
+- Tab titles read "<name> · MusicDB".
 
 ## Deployment
 - The site is deployed to Vercel (Hobby) with Neon's free Postgres: both cost nothing, and Vercel doesn't make the first visitor wait for a sleeping server the way Render's free tier does.

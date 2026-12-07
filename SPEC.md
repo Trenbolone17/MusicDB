@@ -1,6 +1,6 @@
-# Songboard — Spec
+# MusicDB — Spec
 
-Feature spec and UI direction for Songboard. Copied from the project kickoff brief; CLAUDE.md points here.
+Feature spec and UI direction for MusicDB. Copied from the project kickoff brief; CLAUDE.md points here.
 Anything decided that isn't covered below goes in DECISIONS.md.
 
 ## UI direction

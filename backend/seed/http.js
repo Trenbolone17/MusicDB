@@ -21,7 +21,7 @@ class HttpError extends Error {
 function requireUserAgent(userAgent) {
   if (!userAgent || userAgent.includes('your-email@example.com')) {
     throw new Error(
-      'Set SEED_USER_AGENT in .env to identify this app, e.g. SEED_USER_AGENT="Songboard/0.1 ( you@example.com )"',
+      'Set SEED_USER_AGENT in .env to identify this app, e.g. SEED_USER_AGENT="MusicDB/0.1 ( you@example.com )"',
     );
   }
   return userAgent;

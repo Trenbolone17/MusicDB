@@ -30,13 +30,13 @@ const TILES = [
 ];
 
 export default function HomePage() {
-  // No page title: the tab just reads "Songboard" on the home page.
+  // No page title: the tab just reads "MusicDB" on the home page.
   useDocumentTitle(null);
   const home = useHome();
 
   return (
     <section className="flex flex-col items-center pt-6 sm:pt-12">
-      <h1 className="text-3xl font-semibold">Songboard</h1>
+      <h1 className="text-3xl font-semibold">MusicDB</h1>
       <p className="mt-2 text-center text-muted">Rate and review songs, albums, and artists.</p>
 
       <HomeSearch />
@@ -80,7 +80,7 @@ function HomeSearch() {
           id="home-search"
           type="search"
           autoComplete="off"
-          placeholder="search music db"
+          placeholder="search MusicDB"
           value={text}
           onChange={(event) => setText(event.target.value)}
           className="w-full bg-transparent py-3 text-lg outline-none placeholder:text-muted"

@@ -54,7 +54,7 @@ export default function NavBar() {
       {/* On phones the links drop to their own full-width row below the site name. */}
       <nav className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
         <Link to="/" className="font-semibold text-fg">
-          Songboard
+          MusicDB
         </Link>
 
         <ul className="order-last flex w-full flex-wrap gap-x-4 gap-y-1 text-sm sm:order-none sm:w-auto">
