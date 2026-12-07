@@ -2,8 +2,8 @@ const { query, withTransaction } = require('../db');
 const storage = require('../storage');
 
 // Columns describing the signed-in user's own account. Public profiles leave out email.
-const SELF_COLUMNS = `id, username, email, display_name AS "displayName", bio, avatar_key AS "avatarKey",
-                      is_admin AS "isAdmin", created_at AS "createdAt"`;
+const SELF_COLUMNS = `id, username, email, display_name AS "displayName", bio, country,
+                      avatar_key AS "avatarKey", is_admin AS "isAdmin", created_at AS "createdAt"`;
 
 // Turns a SELF_COLUMNS row into what the API sends: the stored key becomes a public URL.
 function toSelf(row) {

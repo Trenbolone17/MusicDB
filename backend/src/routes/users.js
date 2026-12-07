@@ -18,15 +18,24 @@ router.param('username', async (req, res, next, username) => {
   next();
 });
 
-// Public profile: never includes the email address.
+// Public profile: never includes the email address. In the stats, "rated" counts every rating
+// and "reviewed" only the ratings that came with written text.
 router.get('/users/:username', async (req, res) => {
   const { rows } = await query(
-    `SELECT u.username, u.display_name AS "displayName", u.bio, u.avatar_key AS "avatarKey",
+    `SELECT u.username, u.display_name AS "displayName", u.bio, u.country, u.avatar_key AS "avatarKey",
             u.created_at AS "createdAt",
-            (SELECT count(*) FROM reviews r WHERE r.user_id = u.id) AS "ratingCount",
-            (SELECT round(avg(r.rating)::numeric, 1) FROM reviews r WHERE r.user_id = u.id) AS "averageGiven"
+            count(r.id) AS "ratingCount",
+            round(avg(r.rating)::numeric, 1) AS "averageGiven",
+            json_build_object(
+              'songsRated',      count(r.id) FILTER (WHERE r.track_id IS NOT NULL),
+              'songsReviewed',   count(r.id) FILTER (WHERE r.track_id IS NOT NULL AND r.body IS NOT NULL),
+              'artistsRated',    count(r.id) FILTER (WHERE r.artist_id IS NOT NULL),
+              'artistsReviewed', count(r.id) FILTER (WHERE r.artist_id IS NOT NULL AND r.body IS NOT NULL)
+            ) AS stats
      FROM users u
-     WHERE u.id = $1`,
+     LEFT JOIN reviews r ON r.user_id = u.id
+     WHERE u.id = $1
+     GROUP BY u.id`,
     [req.profileUserId],
   );
   const { avatarKey, ...profile } = rows[0];

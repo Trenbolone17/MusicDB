@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useChangePassword, useDeleteAccount, useUpdateProfile, useUploadAvatar } from '../api/users.js';
+import { useChangePassword, useDeleteAccount, useUploadAvatar } from '../api/users.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import Button from '../components/Button.jsx';
 import Cover from '../components/Cover.jsx';
@@ -22,9 +22,13 @@ export default function SettingsPage() {
         </Link>
       </p>
 
-      <SettingsSection title="Profile">
-        <ProfileForm />
-      </SettingsSection>
+      <p className="mt-6 max-w-md text-sm text-muted">
+        Your name, country, and bio are edited on{' '}
+        <Link to={`/u/${user.username}`} className="text-accent hover:underline">
+          your profile
+        </Link>
+        .
+      </p>
       <SettingsSection title="Profile picture">
         <AvatarForm />
       </SettingsSection>
@@ -60,47 +64,6 @@ function FormError({ message }) {
       {message}
     </p>
   ) : null;
-}
-
-function ProfileForm() {
-  const { user, setUser } = useAuth();
-  const [displayName, setDisplayName] = useState(user.displayName);
-  const [bio, setBio] = useState(user.bio ?? '');
-  const update = useUpdateProfile();
-  const { fields, formError } = useFormErrors(update);
-
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        update.mutate({ displayName, bio }, { onSuccess: (data) => setUser(data.user) });
-      }}
-    >
-      <FormError message={formError} />
-      <TextField label="Display name" name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} error={fields.displayName} maxLength={50} required />
-      <div>
-        <label htmlFor="field-bio" className="block text-sm">
-          Bio
-        </label>
-        <textarea
-          id="field-bio"
-          rows={4}
-          maxLength={1000}
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          className={`mt-1 block w-full border bg-transparent px-3 py-2 outline-none focus:border-accent ${fields.bio ? 'border-danger' : 'border-line'}`}
-        />
-        {fields.bio && <p className="mt-1 text-xs text-danger">{fields.bio}</p>}
-      </div>
-      <div className="flex items-center gap-4">
-        <Button type="submit" disabled={update.isPending}>
-          {update.isPending ? 'Saving…' : 'Save'}
-        </Button>
-        {update.isSuccess && <span className="text-sm text-muted">Saved</span>}
-      </div>
-    </form>
-  );
 }
 
 function AvatarForm() {

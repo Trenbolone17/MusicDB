@@ -37,6 +37,25 @@ describe('public profile', () => {
     expect(res.body).not.toHaveProperty('id');
   });
 
+  it('counts songs and artists rated, and those reviewed with text', async () => {
+    const { rows } = await query('SELECT artist_id AS id FROM albums WHERE id = $1', [track.album_id]);
+    await rate(user, `tracks/${track.id}`, { rating: 9, body: 'Opens the record perfectly.' });
+    await rate(user, `tracks/${otherTrack.id}`, { rating: 6 });
+    await rate(user, `artists/${rows[0].id}`, { rating: 8 });
+    await rate(user, `albums/${track.album_id}`, { rating: 10, body: 'Albums are counted separately.' });
+
+    const res = await request(app).get('/api/users/thom');
+
+    expect(res.body.stats).toEqual({ songsRated: 2, songsReviewed: 1, artistsRated: 1, artistsReviewed: 0 });
+  });
+
+  it('shows zero stats for someone who has rated nothing', async () => {
+    const res = await request(app).get('/api/users/thom');
+
+    expect(res.body).toMatchObject({ ratingCount: 0, country: null });
+    expect(res.body.stats).toEqual({ songsRated: 0, songsReviewed: 0, artistsRated: 0, artistsReviewed: 0 });
+  });
+
   it('returns 404 for an unknown user', async () => {
     const res = await request(app).get('/api/users/nobody');
 
@@ -83,6 +102,41 @@ describe('PATCH /api/me', () => {
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ displayName: 'Thom Y', bio: 'Singer.' });
     expect((await request(app).get('/api/users/thom')).body).toMatchObject({ displayName: 'Thom Y', bio: 'Singer.' });
+  });
+
+  it('sets the country, and clears it with null', async () => {
+    const patch = (body) => request(app).patch('/api/me').set('Authorization', authHeader(user)).send(body);
+
+    const set = await patch({ country: 'IN' });
+    expect(set.status).toBe(200);
+    expect(set.body.user.country).toBe('IN');
+    expect((await request(app).get('/api/users/thom')).body.country).toBe('IN');
+
+    // Leaving country out of an edit keeps it.
+    expect((await patch({ bio: 'Still here.' })).body.user.country).toBe('IN');
+
+    expect((await patch({ country: null })).body.user.country).toBeNull();
+  });
+
+  it('rejects a country code that is not a real country', async () => {
+    for (const country of ['QQ', 'india', 'in']) {
+      const res = await request(app).patch('/api/me').set('Authorization', authHeader(user)).send({ country });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.fields).toHaveProperty('country');
+    }
+  });
+
+  it('limits the bio to 100 characters', async () => {
+    const patch = (bio) => request(app).patch('/api/me').set('Authorization', authHeader(user)).send({ bio });
+
+    expect((await patch('x'.repeat(100))).status).toBe(200);
+    const tooLong = await patch('x'.repeat(101));
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.error.details.fields).toHaveProperty('bio');
+  });
+
+  it('enforces the bio limit in the database too', async () => {
+    await expect(query("UPDATE users SET bio = repeat('x', 101) WHERE id = $1", [user.id])).rejects.toThrow(/users_bio_check/);
   });
 
   it('rejects an empty display name', async () => {

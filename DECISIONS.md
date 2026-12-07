@@ -109,6 +109,12 @@ Design decisions not covered by CLAUDE.md or SPEC.md. One line each.
 - Password-checking endpoints (change password, delete account) share the auth rate limit, keyed by account.
 - Tests upload into a temp directory, set before the config loads, so they never touch `backend/uploads`.
 
+- Profiles have Name (the display name), Country, and Bio sections, edited in place on your own profile page; Settings keeps only the picture, password, and account deletion.
+- Country is stored as an ISO 3166-1 alpha-2 code (`users.country`, NULL when unset) and shown by name through `Intl.DisplayNames`; the API accepts any two-letter code Node's ICU data knows as a region, and the picker lists the 249 ISO countries.
+- Bios are limited to 100 characters (was 1000), in the API and by the database CHECK; migration 010 fails rather than cutting any longer bio, and none existed.
+- Profile stats count songs and artists rated (every rating) and reviewed (ratings with written text); albums aren't shown there. The average rating given stays as a line under them.
+- The nav shows only the account name, linking to the profile; hovering or tabbing to it opens a menu with Admin (for admins), Log out, and Log in with another account (logs out, then opens the log-in page). Touch screens can't hover, so your own profile also carries Settings and Log out links.
+
 ## Catalog API and pages
 - Each detail endpoint returns everything its page needs in one response (artist with top genres, albums, and top tracks; album with its tracklist); reviews will come from a separate, paginated endpoint.
 - A non-numeric, zero, or unknown id returns 404 `NOT_FOUND`, and the page shows a "not found" message instead of a retry button.

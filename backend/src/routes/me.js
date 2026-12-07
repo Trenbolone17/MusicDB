@@ -14,12 +14,24 @@ const storage = require('../storage');
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_SIZE = 256;
 
+// Region names come from the ICU data built into Node; fallback 'none' gives undefined for a
+// code that isn't a known region, so made-up codes like "QQ" are rejected. The format is
+// checked first because DisplayNames throws on anything that isn't two letters.
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+const isCountryCode = (code) => /^[A-Z]{2}$/.test(code) && regionNames.of(code) !== undefined;
+
 const ProfileSchema = z
   .object({
     displayName: z.string().trim().min(1, 'Required').max(50, 'Use at most 50 characters').optional(),
-    bio: z.string().trim().max(1000, 'Use at most 1000 characters').optional(),
+    bio: z.string().trim().max(100, 'Use at most 100 characters').optional(),
+    // A two-letter ISO country code, or null to clear it.
+    country: z
+      .string()
+      .refine(isCountryCode, 'Choose a country from the list')
+      .nullable()
+      .optional(),
   })
-  .refine((values) => values.displayName !== undefined || values.bio !== undefined, { message: 'Nothing to change' });
+  .refine((values) => Object.values(values).some((value) => value !== undefined), { message: 'Nothing to change' });
 
 const PasswordSchema = z.object({
   currentPassword: z.string('Required').min(1, 'Required'),
@@ -48,12 +60,17 @@ function createMeRouter({ sensitiveLimiter }) {
   router.use(requireAuth);
 
   router.patch('/', validateBody(ProfileSchema), async (req, res) => {
+    // Fields left out of the body keep their value. Country can also be cleared with null, so
+    // $4 says whether it was sent at all.
     const { rows } = await db.query(
       `UPDATE users
-       SET display_name = coalesce($2, display_name), bio = coalesce($3, bio), updated_at = now()
+       SET display_name = coalesce($2, display_name),
+           bio = coalesce($3, bio),
+           country = CASE WHEN $4 THEN $5 ELSE country END,
+           updated_at = now()
        WHERE id = $1
        RETURNING ${SELF_COLUMNS}`,
-      [req.user.id, req.body.displayName ?? null, req.body.bio ?? null],
+      [req.user.id, req.body.displayName ?? null, req.body.bio ?? null, req.body.country !== undefined, req.body.country ?? null],
     );
     res.json({ user: toSelf(rows[0]) });
   });
